@@ -1,6 +1,6 @@
 [package]
 name = "rotary-add"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 description = "Cyclical arithmetic for whole numbers: types for places in 1-based and 0-based cycles of any length, and extension methods for u8, u16 and u32 that add and subtract within a cycle"
 repository = "https://github.com/neilg63/rotary-add"
