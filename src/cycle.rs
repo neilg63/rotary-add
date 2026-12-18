@@ -11,19 +11,22 @@ pub trait CycleAdd<T: Add<Output = T> + Sub<Output = T> + PartialEq + Copy> {
   /// Subtract another unsigned integer and start from a specified modulus 
   /// if the target result may be otherwise be negative if it were a signed integer
   /// e.g. if a base of 24 is applied to a u8 value, its max is 23
-  /// 3.cycle_sub(4) is thus 23
+  /// 3.cycle_sub(4) is thus 23.
+  /// Any receiver and any amount may be given: both are reduced to the cycle first
   fn cycle_sub(&self, other: T, base: T) -> T;
 
   /// Add another unsigned integer representing a 
   /// number in a series from 1 to specified maximum
   /// Unlike cycle_add the max value is the limit 
-  /// and the minimum value is 1. Hence 1.series_add(7, 1) will be 1
+  /// and the minimum value is 1. Hence 1.series_add(7, 7) will be 1.
+  /// A receiver above the limit is reduced to the series first, and 0 counts as the limit
   fn series_add(&self, other: T, limit: T) -> T;
 
   /// Subtract another unsigned integer representing a 
   /// number in a series from 1 to specified maximum
   /// Unlike cycle_sub the max value is the limit 
-  /// and the minimum value is 1. Hence 1.series_sub(1, 7) will be 7
+  /// and the minimum value is 1. Hence 1.series_sub(1, 7) will be 7.
+  /// Any amount may be subtracted, however many times round the series it goes
   fn series_sub(&self, other: T, limit: T) -> T;
 
   /// Find the remainder in a range between one and a limit (modulus).
@@ -36,51 +39,33 @@ pub trait CycleAdd<T: Add<Output = T> + Sub<Output = T> + PartialEq + Copy> {
 
 }
 
-/// Macro to implement the above for u8, u16 and u32
+/// Macro to implement the above for u8, u16 and u32.
+/// Each sum is made in the next wider type, and each operand is reduced to the cycle first,
+/// so that no input can overflow or underflow. Only a base or limit of 0 is refused: it
+/// panics, as dividing by zero does.
 macro_rules! impl_cycle_add {
     ($t:ty,$u:ty) => {
       impl CycleAdd<$t> for $t {
         fn cycle_add(&self, other: $t, base: $t) -> $t {
-          let b2 = base as $u;
-          let result: $u = *self as $u + other as $u;
-          if result < b2 {
-            result as $t
-          } else {
-            (result % base as $u) as $t
-          }
+          ((*self as $u + other as $u) % base as $u) as $t
         }
 
         fn cycle_sub(&self, other: $t, base: $t) -> $t {
-            if *self < other {
-              let b2 = base as $u;
-              let result = b2 + *self as $u - other as $u ;
-              (result % b2) as $t
-            } else {
-                *self - (other % base)
-            }
+          let b2 = base as $u;
+          ((*self as $u % b2 + b2 - other as $u % b2) % b2) as $t
         }
 
         fn series_add(&self, other: $t, limit: $t) ->  $t {
-          let start_val = *self  - 1;
           let b2 = limit as $u;
-          let result: $u = start_val as $u + other as $u;
-          if result < b2 {
-            result as $t + 1
-          } else {
-            (result % limit as $u) as $t + 1
-          }
+          // The place counted from 0. A receiver of 0 is the place before 1: the limit.
+          let start_val = (*self as $u + b2 - 1) % b2;
+          ((start_val + other as $u) % b2) as $t + 1
         }
 
-
         fn series_sub(&self, other: $t, limit: $t) ->  $t {
-          let start_val = *self  - 1;
-          if start_val < other {
-            let b2 = limit as $u;
-            let result = b2 + start_val as $u - other as $u ;
-            (result % b2) as $t + 1
-          } else {
-              start_val - (other % limit) + 1
-          }
+          let b2 = limit as $u;
+          let start_val = (*self as $u + b2 - 1) % b2;
+          ((start_val + b2 - other as $u % b2) % b2) as $t + 1
         }
 
         fn series_mod(&self, limit: $t) ->  $t {

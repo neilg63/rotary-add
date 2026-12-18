@@ -1,12 +1,18 @@
 [package]
 name = "rotary-add"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2021"
-description = "This crate adds a few simple methods to the three lowest unsigned integer types, u8, u16 and u32 to allow cyclical addition and subtraction around the same 0 to (limit - 1) range or from 1 to a limit"
+description = "Cyclical arithmetic for whole numbers: types for places in 1-based and 0-based cycles of any length, and extension methods for u8, u16 and u32 that add and subtract within a cycle"
 repository = "https://github.com/neilg63/rotary-add"
 categories = ["mathematics", "cryptography"]
 license = "MIT OR Apache-2.0"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[features]
+default = ["num"]
+# The SeriesNum and CycleNum types and the series_num! and cycle_num! macros, for places in a
+# 1-based or 0-based cycle whose length is part of the type.
+num = []
 
 [dependencies]
